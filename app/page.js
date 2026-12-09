@@ -11,7 +11,7 @@ const NIM = '241011700709';
 async function tambahProduk(formData) {
   'use server';
   const nama = String(formData.get('nama') || '').trim();
-  const harga = parseInt(String(formData.get('harga') || ''), 10);
+  const harga = parseInt(String(formData.get('harga') || '').replace(/\D/g, ''), 10);
   const ukuran = String(formData.get('ukuran') || '').trim();
   const kondisi = String(formData.get('kondisi') || '').trim();
   const deskripsi = String(formData.get('deskripsi') || '').trim();
@@ -24,6 +24,15 @@ async function tambahProduk(formData) {
     INSERT INTO produk (nama, harga, ukuran, kondisi, deskripsi)
     VALUES (${nama}, ${harga}, ${ukuran}, ${kondisi}, ${deskripsi})
   `;
+  revalidatePath('/');
+}
+
+async function hapusProduk(formData) {
+  'use server';
+  const id = parseInt(String(formData.get('id') || ''), 10);
+  if (Number.isNaN(id)) return;
+  const sql = getSql();
+  await sql`DELETE FROM produk WHERE id = ${id}`;
   revalidatePath('/');
 }
 
@@ -63,7 +72,7 @@ export default async function Home() {
             <input id="nama" name="nama" placeholder="Contoh: Jaket Denim Levi's" required />
 
             <label htmlFor="harga">Harga (Rp)</label>
-            <input id="harga" name="harga" type="number" min="0" placeholder="95000" required />
+            <input id="harga" name="harga" type="text" inputMode="numeric" placeholder="95000" required />
 
             <div className="row">
               <div>
@@ -115,7 +124,13 @@ export default async function Home() {
                   </div>
                   {p.deskripsi && <div className="muted">{p.deskripsi}</div>}
                 </div>
-                <span className="price">{rupiah(p.harga)}</span>
+                <div className="side">
+                  <span className="price">{rupiah(p.harga)}</span>
+                  <form action={hapusProduk}>
+                    <input type="hidden" name="id" value={p.id} />
+                    <button type="submit" className="del">Hapus</button>
+                  </form>
+                </div>
               </li>
             ))}
           </ul>
